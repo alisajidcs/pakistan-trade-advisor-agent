@@ -104,20 +104,12 @@ ENV/
 env.bak/
 venv.bak/
 
-# Spyder project settings
-.spyderproject
-.spyproject
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
 
-# Rope project settings
-.ropeproject
-
-# mkdocs documentation
-/site
-
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
-
-# Pyre type checker
-.pyre/
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini

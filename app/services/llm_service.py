@@ -1,4 +1,5 @@
-from groq import Groq, APIStatusError
+import json
+from groq import Groq
 from app.core.config import settings
 
 # Initialize client
@@ -8,16 +9,18 @@ GROQ_MODEL = "openai/gpt-oss-120b"
 
 
 class LLMService:
-    def get_response(self, query: str) -> str:
+    def get_response_stream(self, query: str):
         """
-        Gets a response from the Groq LLM based on the user's query.
+        Gets a streaming response from the Groq LLM.
         """
-        return self._get_groq_response(query)
+        return self._get_groq_response_stream(query)
 
-    def _get_groq_response(self, query: str) -> str:
+    def _get_groq_response_stream(self, query: str):
         prompt = f"Answer the following question about Pakistan's exports: {query}"
         try:
-            response = groq_client.chat.completions.create(
+            yield f"data: {json.dumps({'status': 'thinking'})}\n\n"
+
+            stream = groq_client.chat.completions.create(
                 model=GROQ_MODEL,
                 messages=[
                     {
@@ -26,22 +29,16 @@ class LLMService:
                     },
                     {"role": "user", "content": prompt},
                 ],
-                max_tokens=250,
+                max_tokens=2048,
+                stream=True,
             )
-            return response.choices[0].message.content.strip()
-        except APIStatusError as e:
-            if e.status_code == 404:
-                # Extract the specific error message and status code from the response
-                error_details = e.response.json()
-                error_message = error_details.get("error", {}).get(
-                    "message", "Unknown error"
-                )
-                status_code = e.status_code
-                raise Exception(
-                    f"Groq API Error: {error_message} (Status: {status_code})"
-                )
-            raise e
+            for chunk in stream:
+                content = chunk.choices[0].delta.content or ""
+                if content:
+                    yield f"data: {json.dumps({'status': 'in_progress', 'content': content})}\n\n"
+
+            yield f"data: {json.dumps({'status': 'done'})}\n\n"
+
         except Exception as e:
-            # Groq's API might have different exception types, but a general catch is safe for now
-            print(f"An unexpected Groq error occurred: {e}")
-            raise Exception("An unexpected error occurred with the Groq service.")
+            print(f"An error occurred while streaming: {e}")
+            yield f"data: {json.dumps({'status': 'error', 'content': str(e)})}\n\n"

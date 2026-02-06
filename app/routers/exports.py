@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from app.schemas.export import QueryRequest, QueryResponse
 from app.schemas.error import ErrorResponse
 from app.services.llm_service import LLMService
@@ -18,8 +19,10 @@ router = APIRouter()
 )
 def query_exports(request: QueryRequest, llm_service: LLMService = Depends(LLMService)):
     try:
-        response = llm_service.get_response(request.query)
-        return QueryResponse(response=response)
+        return StreamingResponse(
+            llm_service.get_response_stream(request.query),
+            media_type="text/event-stream",
+        )
     except Exception as e:
         detail = str(e)
 
