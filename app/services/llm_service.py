@@ -1,19 +1,24 @@
-from openai import OpenAI, RateLimitError
+from groq import Groq, APIStatusError
 from app.core.config import settings
 
-client = OpenAI(api_key=settings.openai_api_key)
+# Initialize client
+groq_client = Groq(api_key=settings.groq_api_key)
+
+GROQ_MODEL = "openai/gpt-oss-120b"
 
 
 class LLMService:
     def get_response(self, query: str) -> str:
         """
-        Gets a response from the LLM based on the user's query.
+        Gets a response from the Groq LLM based on the user's query.
         """
-        prompt = f"Answer the following question about Pakistan's exports: {query}"
+        return self._get_groq_response(query)
 
+    def _get_groq_response(self, query: str) -> str:
+        prompt = f"Answer the following question about Pakistan's exports: {query}"
         try:
-            response = client.chat.completions.create(
-                model="gpt-3.5-turbo",
+            response = groq_client.chat.completions.create(
+                model=GROQ_MODEL,
                 messages=[
                     {
                         "role": "system",
@@ -24,10 +29,19 @@ class LLMService:
                 max_tokens=250,
             )
             return response.choices[0].message.content.strip()
-        except RateLimitError as e:
-            # Re-raise the exception to be handled by the router
+        except APIStatusError as e:
+            if e.status_code == 404:
+                # Extract the specific error message and status code from the response
+                error_details = e.response.json()
+                error_message = error_details.get("error", {}).get(
+                    "message", "Unknown error"
+                )
+                status_code = e.status_code
+                raise Exception(
+                    f"Groq API Error: {error_message} (Status: {status_code})"
+                )
             raise e
         except Exception as e:
-            # It's good practice to log the error
-            print(f"An unexpected error occurred: {e}")
-            return "Sorry, I encountered an unexpected error while processing your request."
+            # Groq's API might have different exception types, but a general catch is safe for now
+            print(f"An unexpected Groq error occurred: {e}")
+            raise Exception("An unexpected error occurred with the Groq service.")

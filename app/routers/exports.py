@@ -1,23 +1,29 @@
 from fastapi import APIRouter, Depends, HTTPException
 from app.schemas.export import QueryRequest, QueryResponse
+from app.schemas.error import ErrorResponse
 from app.services.llm_service import LLMService
-from openai import RateLimitError
 
 router = APIRouter()
 
 
-@router.post("/query", response_model=QueryResponse)
+@router.post(
+    "/query",
+    response_model=QueryResponse,
+    responses={
+        500: {
+            "model": ErrorResponse,
+            "description": "Internal server error. This can include issues like model decommissioning, rate limits, or other unexpected problems.",
+        },
+    },
+)
 def query_exports(request: QueryRequest, llm_service: LLMService = Depends(LLMService)):
     try:
         response = llm_service.get_response(request.query)
         return QueryResponse(response=response)
-    except RateLimitError:
-        raise HTTPException(
-            status_code=429,
-            detail="You have exceeded your API quota. Please check your plan and billing details.",
-        )
-    except Exception:
+    except Exception as e:
+        detail = str(e)
+
         raise HTTPException(
             status_code=500,
-            detail="An unexpected error occurred while processing your request.",
+            detail=f"An error occurred. Detail: {detail}",
         )
