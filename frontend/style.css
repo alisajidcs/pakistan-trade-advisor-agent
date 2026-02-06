@@ -1,0 +1,25 @@
+body {
+    font-family: sans-serif;
+    margin: 20px;
+}
+
+.container {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+#query-form {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20px;
+}
+
+#query-input {
+    height: 100px;
+    margin-bottom: 10px;
+}
+
+#response-container {
+    border: 1px solid #ccc;
+    padding: 10px;
+}
