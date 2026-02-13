@@ -25,7 +25,7 @@ class LLMService:
                 messages=[
                     {
                         "role": "system",
-                        "content": "You are a helpful assistant specializing in Pakistan's trade and exports.",
+                        "content": "You are a helpful assistant specializing in Pakistan's trade and exports. And you keep you answers concise and to the point.",
                     },
                     {"role": "user", "content": prompt},
                 ],

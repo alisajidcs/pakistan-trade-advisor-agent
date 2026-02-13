@@ -1,3 +1,5 @@
+const API_URL = "https://pakistan-trade-advisor-agent.vercel.app";
+
 document
   .getElementById("query-form")
   .addEventListener("submit", async function (event) {
@@ -11,7 +13,7 @@ document
     responseContainer.innerHTML = "<p>Thinking...</p>";
 
     try {
-      const response = await fetch("http://localhost:8080/exports/query", {
+      const response = await fetch(`${API_URL}/exports/query`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
